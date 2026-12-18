@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Offline Batch Image Compressor, Resizer & Format Converter — 100% Local</title>
+<style>
+  :root{
+    --bg:#0f1420; --card:#1a2233; --card2:#222c42; --accent:#4fc3f7; --accent2:#2e9e5b;
+    --text:#e8edf5; --muted:#9aa7bd; --border:#2c3a55; --danger:#ff6b6b;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh; line-height:1.5;
+  }
+  header{padding:28px 20px 10px; text-align:center;}
+  header h1{font-size:1.6rem; color:var(--accent);}
+  header p{color:var(--muted); margin-top:6px; font-size:.95rem;}
+  .privacy{
+    max-width:900px; margin:14px auto 0; padding:12px 18px;
+    background:rgba(79,195,247,.08); border:1px solid rgba(79,195,247,.35);
+    border-radius:10px; text-align:center; font-weight:600; color:var(--accent);
+  }
+  main{max-width:900px; margin:0 auto; padding:20px;}
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:14px;
+    padding:20px; margin-bottom:18px;
+  }
+  #dropzone{
+    border:2px dashed var(--border); border-radius:14px; padding:44px 20px;
+    text-align:center; cursor:pointer; transition:all .2s; color:var(--muted);
+  }
+  #dropzone.dragover{border-color:var(--accent); background:rgba(79,195,247,.07); color:var(--accent);}
+  #dropzone strong{color:var(--text);}
+  .controls{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px;}
+  .field label{display:block; font-size:.85rem; color:var(--muted); margin-bottom:6px;}
+  .field select,.field input[type=number],.field input[type=text]{
+    width:100%; padding:9px 10px; background:var(--card2); color:var(--text);
+    border:1px solid var(--border); border-radius:8px; font-size:.95rem;
+  }
+  .field input[type=range]{width:100%; accent-color:var(--accent);}
+  .qv{color:var(--accent); font-weight:600;}
+  .field .hint{font-size:.78rem; color:var(--muted); margin-top:4px;}
+  .btnrow{display:flex; flex-wrap:wrap; gap:10px; margin-top:18px;}
+  button{
+    padding:10px 18px; border:none; border-radius:8px; font-size:.95rem;
+    cursor:pointer; font-weight:600; transition:opacity .15s;
+  }
+  button:disabled{opacity:.4; cursor:not-allowed;}
+  button.primary{background:var(--accent); color:#0b1220;}
+  button.green{background:var(--accent2); color:#fff;}
+  button.ghost{background:var(--card2); color:var(--text); border:1px solid var(--border);}
+  button.dl{background:var(--accent2); color:#fff; padding:6px 12px; font-size:.85rem;}
+  .results table{width:100%; border-collapse:collapse; font-size:.9rem;}
+  .results th,.results td{padding:8px 6px; text-align:left; border-bottom:1px solid var(--border);}
+  .results th{color:var(--muted); font-weight:600; font-size:.8rem; text-transform:uppercase;}
+  .thumb{width:44px; height:44px; object-fit:cover; border-radius:6px; background:#000;}
+  .saved{color:#6fe08a; font-weight:600;}
+  .increased{color:var(--danger); font-weight:600;}
+  .status{margin-top:10px; color:var(--muted); font-size:.88rem;}
+  footer{
+    text-align:center; padding:24px 16px 40px; color:var(--muted); font-size:.88rem;
+  }
+  footer a{color:var(--accent); text-decoration:none; font-weight:600;}
+  footer a:hover{text-decoration:underline;}
+  .check{display:flex; align-items:center; gap:8px; margin-top:6px;}
+  .check input{accent-color:var(--accent); width:17px; height:17px;}
+  @media(max-width:600px){
+    .results th:nth-child(4),.results td:nth-child(4){display:none;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🖼️ Offline Batch Image Compressor, Resizer & Format Converter</h1>
+  <p>Compress, resize and convert images in bulk — JPEG, PNG, WebP, BMP input supported.</p>
+</header>
+
+<div class="privacy">🔒 100% Offline in Your Browser — Photos Never Leave Your Device.</div>
+
+<main>
+  <div class="card">
+    <div id="dropzone">
+      <strong>Drag &amp; drop images here</strong><br>
+      or click to select files<br>
+      <small>Supports JPG, PNG, WebP, BMP — batch processing, fully local</small>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/bmp" multiple hidden>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="controls">
+      <div class="field">
+        <label for="format">Target Format</label>
+        <select id="format">
+          <option value="image/jpeg">JPEG (.jpg)</option>
+          <option value="image/webp">WebP (.webp)</option>
+          <option value="image/png">PNG (.png)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="quality">Quality: <span class="qv" id="qualityVal">80%</span></label>
+        <input type="range" id="quality" min="10" max="100" value="80">
+        <div class="hint">Applies to JPEG / WebP output (PNG ignores quality).</div>
+      </div>
+      <div class="field">
+        <label for="maxDim">Max Width / Height (px)</label>
+        <input type="number" id="maxDim" min="0" placeholder="e.g. 1920 (0 or blank = original)">
+        <div class="hint">Largest side will be scaled down; aspect ratio preserved.</div>
+      </div>
+      <div class="field">
+        <label for="watermark">Watermark Text (optional)</label>
+        <input type="text" id="watermark" maxlength="40" placeholder="e.g. © YourName">
+        <div class="hint">
+          <span class="check"><input type="checkbox" id="wmTile"> Tile across image</span>
+        </div>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="primary" id="processBtn" disabled>⚙️ Process All Images</button>
+      <button class="green" id="downloadAllBtn" disabled>⬇️ Download All</button>
+      <button class="ghost" id="clearBtn" disabled>🗑️ Clear</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="card results" id="resultsCard" style="display:none;">
+    <table id="resultsTable">
+      <thead>
+        <tr><th>Preview</th><th>File</th><th>Original</th><th>Compressed</th><th>Saved</th><th></th></tr>
+      </thead>
+      <tbody id="resultsBody"></tbody>
+    </table>
+  </div>
+</main>
+
+<footer>
+  <p>All processing happens locally in your browser via HTML5 Canvas. No uploads, no servers, no tracking.</p>
+  <p style="margin-top:8px;">Need free offline Invoice Maker? Try our sister tool: <a href="https://penrix.github.io/private-invoice-maker/" target="_blank" rel="noopener">Private Invoice Maker</a> 🧾</p>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  var files = [];
+  var results = []; // {name, origSize, newSize, blob, url, outName}
+  var dropzone = document.getElementById('dropzone');
+  var fileInput = document.getElementById('fileInput');
+  var formatSel = document.getElementById('format');
+  var quality = document.getElementById('quality');
+  var qualityVal = document.getElementById('qualityVal');
+  var maxDim = document.getElementById('maxDim');
+  var wmText = document.getElementById('watermark');
+  var wmTile = document.getElementById('wmTile');
+  var processBtn = document.getElementById('processBtn');
+  var downloadAllBtn = document.getElementById('downloadAllBtn');
+  var clearBtn = document.getElementById('clearBtn');
+  var statusEl = document.getElementById('status');
+  var resultsCard = document.getElementById('resultsCard');
+  var resultsBody = document.getElementById('resultsBody');
+
+  function fmtBytes(b){
+    if(b < 1024) return b + ' B';
+    if(b < 1048576) return (b/1024).toFixed(1) + ' KB';
+    return (b/1048576).toFixed(2) + ' MB';
+  }
+
+  function extFor(mime){
+    if(mime==='image/jpeg') return '.jpg';
+    if(mime==='image/webp') return '.webp';
+    return '.png';
+  }
+
+  function baseName(name){ return name.replace(/\.[^.]+$/, ''); }
+
+  quality.addEventListener('input', function(){ qualityVal.textContent = quality.value + '%'; });
+
+  dropzone.addEventListener('click', function(){ fileInput.click(); });
+  fileInput.addEventListener('change', function(e){ addFiles(e.target.files); });
+
+  ['dragenter','dragover'].forEach(function(ev){
+    dropzone.addEventListener(ev, function(e){ e.preventDefault(); e.stopPropagation(); dropzone.classList.add('dragover'); });
+  });
+  ['dragleave','drop'].forEach(function(ev){
+    dropzone.addEventListener(ev, function(e){ e.preventDefault(); e.stopPropagation(); dropzone.classList.remove('dragover'); });
+  });
+  dropzone.addEventListener('drop', function(e){ addFiles(e.dataTransfer.files); });
+
+  function addFiles(list){
+    var accepted = ['image/jpeg','image/png','image/webp','image/bmp'];
+    for(var i=0;i<list.length;i++){
+      var f = list[i];
+      if(accepted.indexOf(f.type) !== -1 && files.length < 200){
+        files.push(f);
+      }
+    }
+    updateButtons();
+    statusEl.textContent = files.length + ' image' + (files.length===1?'':'s') + ' ready. Configure options and click "Process All Images".';
+  }
+
+  function updateButtons(){
+    processBtn.disabled = files.length === 0;
+    clearBtn.disabled = files.length === 0 && results.length === 0;
+    downloadAllBtn.disabled = results.length === 0;
+  }
+
+  function loadImage(file){
+    return new Promise(function(resolve, reject){
+      var reader = new FileReader();
+      reader.onload = function(){
+        var img = new Image();
+        img.onload = function(){ resolve(img); };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function processOne(file){
+    return loadImage(file).then(function(img){
+      var md = parseInt(maxDim.value, 10) || 0;
+      var w = img.naturalWidth, h = img.naturalHeight;
+      if(md > 0 && Math.max(w,h) > md){
+        var scale = md / Math.max(w,h);
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+      }
+      var canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      var ctx = canvas.getContext('2d');
+      var outMime = formatSel.value;
+      if(outMime === 'image/jpeg' || outMime === 'image/webp'){
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0,0,w,h);
+      }
+      ctx.drawImage(img, 0, 0, w, h);
+
+      var wt = wmText.value.trim();
+      if(wt){
+        var fs = Math.max(14, Math.round(Math.min(w,h) / 22));
+        ctx.font = '600 ' + fs + 'px sans-serif';
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+        ctx.lineWidth = Math.max(1, fs/14);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if(wmTile.checked){
+          var stepX = fs * 8, stepY = fs * 5;
+          for(var y = stepY/2; y < h; y += stepY){
+            for(var x = ((y/stepY)%2) * (stepX/2) + stepX/2; x < w + stepX; x += stepX){
+              ctx.strokeText(wt, x, y);
+              ctx.fillText(wt, x, y);
+            }
+          }
+        } else {
+          ctx.strokeText(wt, w - fs*0.6 - ctx.measureText(wt).width/2, h - fs);
+          ctx.fillText(wt, w - fs*0.6 - ctx.measureText(wt).width/2, h - fs);
+        }
+      }
+
+      var q = parseInt(quality.value, 10) / 100;
+      var dataUrl = (outMime === 'image/png')
+        ? canvas.toDataURL('image/png')
+        : canvas.toDataURL(outMime, q);
+
+      return new Promise(function(resolve, reject){
+        canvas.toBlob(function(blob){
+          if(!blob){
+            // Fallback for browsers without native webp export
+            if(outMime === 'image/webp'){
+              var jpegBlob = null;
+              dataUrlToBlob(dataUrl, function(fb){ resolve(fb); });
+            } else { reject(new Error('Encoding failed')); }
+            return;
+          }
+          resolve(blob);
+        }, outMime, q);
+      }).then(function(blob){
+        var outName = baseName(file.name) + extFor(blob.type || outMime);
+        return {
+          name: file.name,
+          origSize: file.size,
+          newSize: blob.size,
+          blob: blob,
+          url: URL.createObjectURL(blob),
+          outName: outName
+        };
+      });
+    });
+  }
+
+  function dataUrlToBlob(dataUrl, cb){
+    var parts = dataUrl.split(',');
+    var mime = parts[0].match(/:(.*?);/)[1];
+    var bin = atob(parts[1]);
+    var arr = new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) arr[i] = bin.charCodeAt(i);
+    cb(new Blob([arr], {type:mime}));
+  }
+
+  processBtn.addEventListener('click', function(){
+    if(!files.length) return;
+    clearResults();
+    processBtn.disabled = true;
+    var done = 0;
+    var totalOrig = 0, totalNew = 0;
+    var chain = Promise.resolve();
+    files.forEach(function(f, idx){
+      chain = chain.then(function(){
+        return processOne(f).then(function(r){
+          results.push(r);
+          totalOrig += r.origSize; totalNew += r.newSize;
+          done++;
+          statusEl.textContent = 'Processing… ' + done + ' / ' + files.length;
+          addRow(r, results.length - 1);
+          updateButtons();
+        }).catch(function(){
+          done++;
+          statusEl.textContent = 'Processing… ' + done + ' / ' + files.length + ' (some files failed)';
+        });
+      });
+    });
+    chain.then(function(){
+      var saved = totalOrig > 0 ? Math.round((1 - totalNew/totalOrig) * 100) : 0;
+      statusEl.textContent = '✅ Done! ' + results.length + ' of ' + files.length +
+        ' processed. Total: ' + fmtBytes(totalOrig) + ' → ' + fmtBytes(totalNew) +
+        ' (' + (saved >= 0 ? saved + '% saved' : (-saved) + '% larger') + ')';
+      processBtn.disabled = false;
+      updateButtons();
+    });
+  });
+
+  function addRow(r, idx){
+    resultsCard.style.display = '';
+    var tr = document.createElement('tr');
+    var pct = r.origSize > 0 ? Math.round((1 - r.newSize/r.origSize) * 100) : 0;
+    var pctHtml = pct >= 0
+      ? '<span class="saved">−' + pct + '%</span>'
+      : '<span class="increased">+' + (-pct) + '%</span>';
+    tr.innerHTML =
+      '<td><img class="thumb" src="' + r.url + '" alt=""></td>' +
+      '<td>' + escapeHtml(r.name) + '<br><small style="color:var(--muted)">' + escapeHtml(r.outName) + '</small></td>' +
+      '<td>' + fmtBytes(r.origSize) + '</td>' +
+      '<td>' + fmtBytes(r.newSize) + '</td>' +
+      '<td>' + pctHtml + '</td>' +
+      '<td><button class="dl" data-idx="' + idx + '">⬇ Save</button></td>';
+    resultsBody.appendChild(tr);
+    tr.querySelector('button').addEventListener('click', function(){ download(r); });
+  }
+
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function download(r){
+    var a = document.createElement('a');
+    a.href = r.url;
+    a.download = r.outName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  downloadAllBtn.addEventListener('click', function(){
+    // Sequential downloads (small delay to satisfy browsers blocking rapid multi-downloads)
+    results.forEach(function(r, i){
+      setTimeout(function(){ download(r); }, i * 350);
+    });
+  });
+
+  function clearResults(){
+    results.forEach(function(r){ URL.revokeObjectURL(r.url); });
+    results = [];
+    resultsBody.innerHTML = '';
+    resultsCard.style.display = 'none';
+  }
+
+  clearBtn.addEventListener('click', function(){
+    clearResults();
+    files = [];
+    fileInput.value = '';
+    statusEl.textContent = 'Cleared. Drop new images to start over.';
+    updateButtons();
+  });
+})();
+</script>
+</body>
+</html>

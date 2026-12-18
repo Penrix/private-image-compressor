@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://penrix.github.io/private-image-compressor/sitemap.xml
